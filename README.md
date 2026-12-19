@@ -22,21 +22,111 @@ package for that alone seemed unnecessary for a demo pipeline).
 
 ---
 
+## Executive Summary
+
+The top of the Live tab shows four business-facing numbers instead of raw
+logs - meant to be read in a meeting, not analysed:
+
+- **Fleet Health** - a single 0-100 score (100 = clean, right now). Each
+  critical anomaly **from the last hour** costs 6 points, each warning costs
+  2 - simple and explainable on purpose. It recovers naturally as old
+  anomalies age out of that hour-long window, rather than accumulating
+  forever - this is meant to reflect current state, not a permanent scar
+  from anything that ever happened.
+- **Financial Impact Flagged** - an estimated EUR value for every
+  energy-related anomaly caught (a meter spike/regression, an implausible
+  OCPI session, a mismatched CDR), using a configurable price
+  (`--price-per-kwh`, default €0.35). This turns "we caught a meter
+  regression" into "we flagged approximately €X in potential billing
+  fraud/error" - the number a CEO actually wants.
+- **Energy Monitored** - total kWh and sessions processed, fleet-wide.
+- **Active Now** - stations (and, in roaming mode, partners) currently online.
+
+All four are computed live from the same detection rules already described
+below - nothing new is tracked, this is just a business-readable view of it.
+
 ## Architecture
 
-```
- EV charging          OCPP-J / WebSocket           monitor_server.py
- station(s)   ───────────────────────────▶   ingest + anomaly detection
- (simulator)     BootNotification, Heartbeat,          │
-                 Authorize, StartTransaction,           ▼
-                 MeterValues, StopTransaction,   live HTTP dashboard
-                 StatusNotification              (poll-based, in-browser)
+Chosen at startup via `--mode` - three ways to run this monitor:
+
+| `--mode` | What it monitors | Ingestion open |
+|---|---|---|
+| `cpo` (default) | An entire CPO's fleet over OCPP | Direct OCPP (WebSocket) + Log Forwarding (`/api/ingest`), any `cp_id` |
+| `roaming` | A roaming relationship over OCPI | `POST /api/ocpi/ingest` only - OCPP is fully closed |
+| `single` | Exactly one charger | Same as `cpo`, but every event is checked against `--single-cp-id`; anything else is rejected and logged as `unexpected_device` |
+
+`roaming` mode really does close the OCPP door, not just leave it unused - a
+raw socket connection attempt to the WS port gets refused, confirmed by
+testing. All three modes share the same dashboard, webhook, and Statistics
+tab; use the Scope filter (top of the Live tab) to narrow the view to one
+station or partner id, or leave it empty for the full stream.
+
+**Switching mode without a restart.** `--mode` also has a live counterpart:
+`POST /api/mode` (or clicking the mode badge in the header) switches between
+`cpo`/`roaming`/`single` while the process keeps running. This genuinely
+opens and closes the WebSocket port to match - not just a label change -
+confirmed by testing an actual socket connection attempt immediately after
+switching. Requires the configured auth token, and every switch is logged as
+a `mode_changed` anomaly for an audit trail, since it's a security-relevant
+action. Note that `--disable-websocket`/`--disable-api-ingest` are
+startup-only overrides; a live mode switch resets to that mode's default
+doors rather than preserving them.
+
+```bash
+curl -X POST http://localhost:8090/api/mode \
+  -H "Authorization: Bearer <token>" -d '{"mode": "roaming"}'
+curl -X POST http://localhost:8090/api/mode \
+  -H "Authorization: Bearer <token>" -d '{"mode": "single", "single_cp_id": "CP-001"}'
 ```
 
-`monitor_server.py` plays the role of the Central System / cloud platform
-endpoint: charge points connect to it over WebSocket, exactly as they would
-connect to a real cloud backend. Every message is parsed, per-station state is
-tracked in memory, and a set of rules flags suspicious patterns in real time.
+Relatedly, `POST /api/single-cp-id` (or the "Change target charger" button,
+shown only in `--mode single`) retargets which one charger is accepted
+without switching mode or touching any sockets - useful when you want to
+keep monitoring one device at a time but point it at a different one.
+
+Two independent ways in, one detection engine:
+
+```
+ [Direct OCPP]                                          monitor_server.py
+ EV charging station(s)   OCPP-J / WebSocket    ─────▶  ingest + validation
+ (real hardware, or the                                 + anomaly detection
+  simulator)                                                    │
+                                                                 ▼
+ [Log Forwarding]                                       live HTTP dashboard
+ External platform         POST /api/ingest     ─────▶  (poll-based, browser)
+ (e.g. an existing OCPP    (JSON, HTTP)                          │
+  backend forwarding its                                        ▼
+  own captured traffic,                                  webhook / API
+  or a log shipper)                                    (forward detections
+                                                          onward, e.g. into
+                                                          Parity Platform)
+```
+
+**Direct OCPP** — `monitor_server.py` plays the role of the Central System /
+cloud platform endpoint: charge points connect to it over WebSocket, exactly
+as they would connect to a real cloud backend. This is what the simulator
+uses.
+
+**Log Forwarding** — `POST /api/ingest` accepts the same OCPP events as plain
+JSON over HTTP instead, for cases where the source isn't a WebSocket-speaking
+charge point at all: an existing platform (e.g. Parity's own EV Loader
+backend) forwarding its already-captured OCPP traffic here, or a script
+tailing logs and relaying them. See "Integrating this into a larger
+platform" below for the exact request shape.
+
+Both paths converge on the exact same validation, station-state tracking, and
+detection rules - a station's `source` field (`websocket` or `api`, shown as
+a badge on its dashboard card) records which door it came in through, purely
+for visibility; nothing about the detection logic differs between them.
+
+**Closing whichever door you don't need.** Both paths are open by default,
+but each can be switched off entirely - not just left unused - to reduce
+attack surface: `--disable-api-ingest` if every source is a real
+WebSocket-speaking charge point, or `--disable-websocket` if every source
+forwards via `/api/ingest` instead. When disabled, that port genuinely isn't
+listening (confirmed with a raw connection attempt: `Connection refused`,
+not just an application-level reject) - and the server refuses to start if
+you disable both, since at least one ingestion path has to be open.
 
 ---
 
@@ -65,6 +155,52 @@ server instead (do not use this once anything real is connected).
 
 This is written so a developer can plug it into an existing backend (e.g.
 Parity Platform / EV Loader) without modifying the detection engine itself:
+
+**Feeding data in without a WebSocket OCPP connection.** `POST /api/ingest`
+accepts OCPP events as plain JSON over HTTP, running through the exact same
+validation and detection rules as a live WebSocket connection - it's an
+alternative front door, not a separate pipeline. Useful when the source isn't
+a WebSocket-speaking charge point at all - a log shipper, a script tailing an
+existing backend's logs and forwarding them here, or a tunnel (ngrok, same
+pattern used for the MISP feed elsewhere in this project) exposing this
+endpoint so an external system can reach it during a demo/pilot.
+
+```bash
+curl -X POST http://<host>:8090/api/ingest \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"cp_id": "CP-001", "events": [
+        {"action": "Authorize", "payload": {"idTag": "TAG-1"}},
+        {"action": "StartTransaction", "payload": {"connectorId": 1, "idTag": "TAG-1", "meterStart": 0}},
+        {"action": "MeterValues", "payload": {"connectorId": 1, "transactionId": 1,
+          "meterValue": [{"sampledValue": [{"value": "1200", "unit": "Wh"}]}]}}
+      ]}'
+```
+
+A single event also works without the `events` wrapper: `{"cp_id": "CP-001",
+"action": "Heartbeat", "payload": {}}`. Auth uses the same tokens as the
+WebSocket side (`--auth-token` / `--auth-file`) via `Authorization: Bearer
+<token>` - a station (or whatever is forwarding on its behalf) authenticates
+as the `cp_id` it claims to be, same as over WebSocket. Every event is
+still run through `validate_message()`, rate limiting, and the full anomaly
+detection - this is a different door into the same house, not a shortcut
+around any of it. Rate limiting for this endpoint uses a separate, much
+higher threshold than WebSocket connection attempts (600 requests/minute per
+IP vs 20 connections/minute) - a WS connection is one persistent session per
+station, but one forwarding platform legitimately relays many stations'
+individual events from a single source IP.
+
+**Testing an entire fleet through Log Forwarding.** `simulator.py --transport
+api --api-url http://<host>:8090` runs the same multi-station simulation as
+the default WebSocket mode - same misbehaviour patterns, same fleet size -
+but sends every event through `POST /api/ingest` instead of a live WebSocket
+connection, so you can demo or test "everything arrives via Log Forwarding"
+end to end without connecting anything over WebSocket at all:
+
+```bash
+python3 monitor_server.py --http-port 8090 --auth-token <secret> --disable-websocket
+python3 simulator.py --transport api --api-url http://localhost:8090 \
+    --stations 8 --misbehave-fraction 0.3 --auth-token <secret>
+```
 
 **Real-time forwarding (the main integration point).** Pass `--webhook-url
 <url>` (or set `OCPP_WEBHOOK_URL`) and every anomaly is POSTed there as JSON
@@ -187,6 +323,102 @@ catch:
 
 ---
 
+## Roaming / OCPI mode
+
+`--mode roaming` monitors a roaming relationship instead of a fleet: OCPI
+(Open Charge Point Interface) is the protocol used between a CPO and a
+roaming partner (an eMSP or a hub), and unlike OCPP it's plain REST - there's
+no persistent connection, every event is one `POST /api/ocpi/ingest` call,
+scoped by `partner_id` rather than `cp_id`.
+
+```bash
+python3 monitor_server.py --http-port 8090 --auth-token <secret> --mode roaming
+
+curl -X POST http://localhost:8090/api/ocpi/ingest \
+  -H "Authorization: Bearer <secret>" -H "Content-Type: application/json" \
+  -d '{"partner_id": "EMSP-ACME", "events": [
+        {"module": "session", "data": {"id": "S1", "kwh": 14.2, "auth_id": "TOKEN-1"}},
+        {"module": "cdr", "data": {"id": "C1", "total_energy": 14.2,
+          "total_cost": {"incl_vat": 6.30}}}
+      ]}'
+```
+
+Detection rules, mirroring the OCPP set but for roaming-specific risks:
+
+- **ocpi_session_energy_spike** (critical) - a session reports more than 300
+  kWh, implausible for one charging session.
+- **ocpi_cdr_mismatch** (warning) - a CDR's cost implies a price per kWh
+  outside a sane range (€0.05-€2.00) - possible billing tamper or a
+  misconfigured tariff.
+- **ocpi_rapid_sessions** (warning) - the same partner + auth token starts a
+  new session within 8s of the previous one - possible token replay/abuse
+  across the roaming link.
+
+Auth, rate limiting, and input validation work the same way as the OCPP side
+- a partner authenticates as itself via `Authorization: Bearer <token>`, and
+a wrong/missing token is rejected and logged as `auth_failed`.
+
+
+
+Alongside the live view, the dashboard has a **Statistics** tab that
+aggregates energy delivered (and session/anomaly counts) over a chosen time
+interval, and compares each period to a **seasonal baseline** — the
+historically expected value for that same recurring calendar position — so
+you can see whether a period is actually unusual, not just "different from
+yesterday."
+
+**Interval options:** `1min`, `5min`, `10min`, `hourly`, `daily`, `weekly`,
+`yearly` — pick any of them via `GET /api/stats?interval=<one of these>`, or
+the buttons in the dashboard's Statistics tab.
+
+**What "correcting for seasonality" means here, per interval:**
+
+| Interval | Seasonal baseline is the average for... |
+|---|---|
+| `1min` / `5min` / `10min` / `hourly` | ...this same time-of-day slot, across all history (captures the daily charging curve - e.g. morning/evening peaks). |
+| `daily` | ...this same day-of-week, across all history (captures the weekly pattern - e.g. weekdays busier than weekends). |
+| `weekly` | ...this same week-of-year, across all history (captures annual cycles - meaningful once multiple years of history exist). |
+| `yearly` (shown as monthly buckets) | ...this same calendar month, across all history (same idea, at the coarsest grain). |
+
+Each bucket in the API response includes both the raw value and the
+baseline, so "correcting for seasonality" is just `energy_wh -
+seasonal_baseline_wh` (also precomputed as `deviation_pct`) - a period 40%
+above its seasonal baseline is flagged very differently from one that's
+merely 40% above the previous period, which could just be normal daily
+rhythm.
+
+**Where the data comes from.** Every completed charging session
+(`StopTransaction`) is recorded with its delivered energy and timestamp -
+that's the same mechanism whether it's a real session or a simulated one, so
+no separate "statistics feed" exists to keep in sync with reality.
+
+**Backfill for an immediate demo.** Live sessions in a short demo obviously
+can't show weekly or yearly patterns on their own. `--backfill-days N`
+(default 60) generates N days of synthetic historical sessions with a
+realistic built-in daily peak (morning/evening) and weekly pattern (weekday >
+weekend) at startup, purely so the Statistics tab has real patterns to
+display and correct for immediately. Set `--backfill-days 0` to disable it,
+or raise it (e.g. `--backfill-days 800`) to also populate meaningful
+week-of-year / month-of-year baselines for the `weekly`/`yearly` views - with
+the default 60 days, those two views will show real numbers but a thin (often
+single-sample) seasonal baseline, since they need a longer span to have
+repeats of the same calendar position.
+
+**Automatic alerts on unexpected deviations.** A background check runs every
+5 minutes and looks at the most recently *completed* hour and day (never the
+current, still-forming one - that always looks artificially low simply
+because it isn't over yet). If a completed period is more than 50% off its
+seasonal baseline (with at least 3 sessions, to avoid alerting on near-empty
+noise), it's logged as a `seasonal_deviation` anomaly - `warning` at 50%+,
+`critical` at 100%+ - straight into the same anomaly feed and webhook as
+every other detection rule, so an unusual hour or day shows up automatically
+without anyone needing to watch the Statistics tab. Each period only ever
+alerts once. Tested with a controlled spike (5x the seasonal baseline): a
+critical alert fired immediately, and a repeat check correctly did not
+duplicate it.
+
+---
+
 ## Detection rules (`monitor_server.py`)
 
 - **unauthorized_start** (critical) — `StartTransaction` not preceded by a
@@ -209,6 +441,104 @@ catch:
 
 Detection is behavioural — based on message sequences and value changes over
 time — not on any single message in isolation.
+
+---
+
+## Integrations registry, Alerts → Events workflow, and NIS2 drafts
+
+The dashboard opens on a **company picker**: one card per registered
+integration (plus an "All" full-fleet card), each scoping the dashboard to
+that partner's charge points/partners when you enter it. There is no
+separate "Integrations" tab inside the dashboard anymore — a dashed **"+"
+card** on the picker itself opens an "Add integration" modal (partner name,
+category `cpo` / `emsp` / `single_charger`, endpoint URL, an optional
+**charge point / partner ID match** field, an auth token, and the admin
+token that authorizes the change). The submitted auth token is **not** kept
+in plaintext past the request that registered it; only its last 4
+characters are stored, so operators can recognise which credential is on
+file. Registering one is bookkeeping and an audit trail for "what talks to
+this monitor", not a new network door by itself — those are still
+controlled by `--mode` / `--disable-*` at startup. Same thing from the API:
+
+```
+curl -X POST http://<host>:8090/api/integrations \
+  -H "Authorization: Bearer <admin-token>" -H "Content-Type: application/json" \
+  -d '{"name":"chris_evloader","category":"cpo",
+       "endpoint_url":"https://evloader.example/api","auth_token":"...",
+       "cp_match":"evloader-cp-"}'
+```
+
+**Attributing charge points/alerts to the right card**: a real charge-point
+or partner id is usually a short token (`Magenta-CP-01`), not a company's
+full display name (`Magenta Austria`), so scoping the dashboard to a
+company can't just look for the company name inside the id. Each
+integration therefore carries a derived `cp_patterns` list — its own name,
+the first word of that name, plus anything typed into `cp_match`
+(comma-separated) when it was registered — and the dashboard matches a
+charge point / partner / alert to a company if any of that company's
+patterns appears in its id (or, for system/audit-trail entries, in the
+message text). Fill in `cp_match` with your real id prefix/token when
+registering an integration whose ids don't start with (part of) the
+company name, so its picker card, Live tab, Alerts, Events and the network
+map all attribute correctly once you scope into it.
+
+Two tabs inside the dashboard build on top of the detection engine above:
+
+- **Alerts** — every detected anomaly starts here, awaiting triage. Each row
+  has two actions: **Insignificant** (dismissed, no further action) or
+  **Escalate to Event**. Endpoints: `POST /api/alerts/<id>/insignificant`,
+  `POST /api/alerts/<id>/escalate` (both admin-token protected, both
+  idempotent — escalating or dismissing an already-triaged alert returns
+  `409`, not a duplicate).
+- **Events** — created by escalating an alert. Each event carries a status —
+  `active` / `solved` / `false_alarm` — settable via
+  `POST /api/events/<id>/status`, and a **Create NIS2 document** button that
+  drafts an EU NIS2-style incident notification (entity, affected asset,
+  classification, description, and the Art. 23 24h/72h reporting-timeline
+  reminder) via `POST /api/events/<id>/nis2`. The draft is a starting point
+  for the security team to complete and review — not a submission-ready
+  filing.
+
+All of the above ship in `/api/status` too (`integrations`, `events`, and
+`triage` on each anomaly), so the dashboard's usual 1.5s poll keeps every tab
+live without extra requests. All three collections (integrations, alerts,
+events, including generated NIS2 drafts) are mirrored to a small SQLite file
+and reloaded on startup — see **Persistence** below.
+
+### Raw log filters
+
+The raw stream (Live tab → "Show raw stream") has its own filter row:
+
+- **Event type** — a dropdown populated from the distinct message kinds
+  actually seen (`StartTransaction`, `MeterValues`, `ocpi_cdr`, …).
+- **Device / partner id** — free-text, matched the same way the picker's
+  company selection scopes charge point/partner ids (there is no separate
+  Scope box anymore — entering a company card from the picker sets the
+  scope for the whole dashboard).
+
+Both filters apply client-side against the already-polled `/api/status`
+snapshot, so they update instantly with no extra request.
+
+### Persistence
+
+`INTEGRATIONS`, `ALERT_STATE`, and `EVENTS` (including any generated NIS2
+document) are mirrored to a SQLite file as they change and reloaded at
+startup, so a restart, crash, or `docker restart`/redeploy no longer loses
+a customer-facing demo's state. Controlled by two flags:
+
+- `--db <path>` — where to keep it (default `ocpp_monitor.db` in the
+  working directory).
+- `--no-persist` — disable persistence entirely (in-memory only, lost on
+  restart) — for a quick, throwaway local test.
+
+### Deploying this publicly (customer demo / production)
+
+See [`deploy/DEPLOY.md`](deploy/DEPLOY.md) for the full runbook: systemd
+service (auto-restart), nginx + Let's Encrypt (real HTTPS), and a checklist
+of what to do before pointing a real domain at it. Short version: never run
+with `--no-auth` and never bind the HTTP dashboard directly to the public
+internet — put it behind a reverse proxy on 127.0.0.1 like the runbook
+does.
 
 ---
 
