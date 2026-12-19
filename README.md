@@ -1,5 +1,13 @@
 # OCPP Live Monitoring Pipeline
 
+> **⚠️ Demo / simulation only — not connected to any real system.**
+> Everything in this repository runs against **synthetic data** produced by
+> the included simulator (`simulator.py`). No real charging stations, no
+> real company infrastructure, and no real credentials, tokens, or customer
+> data are included or required anywhere in this repo. Clone it, run the
+> quickstart below, and you'll see it working end-to-end on made-up traffic
+> in under a minute.
+
 A live monitoring pipeline that sits **between charging-station hardware and
 the cloud platform**, ingesting real-time OCPP messages and meter values
 (incoming and outgoing) and flagging anomalies as they happen — plus a
