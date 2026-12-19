@@ -549,10 +549,13 @@ does.
 | `ws_common.py` | Minimal WebSocket protocol (handshake + text frames), stdlib only. |
 | `monitor_server.py` | OCPP WebSocket ingestion, anomaly detection, HTTP dashboard. |
 | `simulator.py` | Simulated charging stations generating realistic (and anomalous) OCPP traffic. |
+| `static/stage3d.js` | 3D fleet view (three.js, low-poly chargers and cars) used by the dashboard. Falls back to the 2D view if WebGL is unavailable. |
+| `static/three.module.min.js` | three.js r170 (MIT), served locally - the dashboard needs no internet access. |
+| `static/fonts/` | Poppins (SIL OFL), self-hosted. |
 
 ## Requirements
 
-Python 3.8+. Standard library only.
+Python 3.8+. Standard library only on the server side; the dashboard's 3D view uses the bundled three.js in `static/` (no CDN, no install step).
 
 ## Notes on real-world integration
 

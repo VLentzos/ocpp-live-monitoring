@@ -2,6 +2,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY ws_common.py monitor_server.py simulator.py ./
+COPY static/ ./static/
 
 # Secrets go in via environment variables at runtime, not baked into the
 # image or the command line (avoids leaking into `docker inspect`/`ps`):

@@ -1293,8 +1293,13 @@ DASHBOARD_HTML = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OCPP Live Monitor &middot; Parity Platform</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='3' fill='%23fff' stroke='%23111' stroke-width='3'/%3E%3Crect x='3' y='3' width='26' height='13' rx='2' fill='%23111'/%3E%3C/svg%3E">
+<style>
+ @font-face{font-family:'Poppins';font-weight:400;font-style:normal;font-display:swap;src:url(/static/fonts/poppins-latin-400-normal.woff2) format('woff2')}
+ @font-face{font-family:'Poppins';font-weight:500;font-style:normal;font-display:swap;src:url(/static/fonts/poppins-latin-500-normal.woff2) format('woff2')}
+ @font-face{font-family:'Poppins';font-weight:600;font-style:normal;font-display:swap;src:url(/static/fonts/poppins-latin-600-normal.woff2) format('woff2')}
+ @font-face{font-family:'Poppins';font-weight:700;font-style:normal;font-display:swap;src:url(/static/fonts/poppins-latin-700-normal.woff2) format('woff2')}
+</style>
 <style>
  :root{--bg:#f7f7f9;--card:#ffffff;--ink:#141414;--mut:#6b7280;--line:#e9e9ec;
        --dark:#0f0f10;--accent:#f5821f;--accent2:#3d3de0;
@@ -1550,6 +1555,99 @@ DASHBOARD_HTML = r"""<!doctype html>
     display:flex;justify-content:space-between;align-items:center}
  .cmdk-item:hover,.cmdk-item.sel{background:rgba(255,255,255,.07);color:#fff}
  .cmdk-hint{padding:8px 18px;color:#5b6472;font-size:11px;border-top:1px solid rgba(255,255,255,.06)}
+
+ /* ================= Parity Platform theme (light, Poppins, orange + indigo) ================= */
+ :root{--bg:#f6fafd;--card:#fff;--ink:#111;--mut:#667085;--line:#e6eaf0;--dark:#111;
+       --accent:#f59a1f;--accent2:#4f5bd9;--sky:#e8f4fd;--sky2:#bfe0f6;--slate:#4f4d4d;
+       --ok:#16a34a;--warn:#d98a12;--crit:#e5483a;--off:#9aa1ab}
+ body{background:radial-gradient(circle at 12% -5%,rgba(191,224,246,.55),transparent 42%),
+      radial-gradient(circle at 92% 8%,rgba(245,154,31,.07),transparent 38%),var(--bg)}
+ header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);
+      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+ header::before{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+ header .logo,.picker-head .logo{width:22px;height:22px;border-radius:2px;border:2.5px solid #111;
+      background:linear-gradient(#111 50%,#fff 50%);box-shadow:none}
+ header .logo::after{display:none}
+ .wordmark{font-weight:300;font-size:22px;letter-spacing:.06em;line-height:1;margin-left:-4px;margin-right:6px}
+ header h1{font-size:14px;font-weight:600;color:var(--mut);padding-left:14px;border-left:1px solid var(--line)}
+ .modebadge{color:#111;box-shadow:0 6px 16px -8px rgba(17,24,39,.3);white-space:nowrap}
+ header .sub,header .meta{font-size:12px}
+ .tabbtn{border-radius:999px;padding:8px 20px}
+ .tabbtn.active{background:var(--accent2);border-color:var(--accent2);color:#fff;box-shadow:0 10px 22px -8px rgba(79,91,217,.6)}
+ .ivbtn.active{background:var(--accent);border-color:var(--accent);box-shadow:0 8px 18px -8px rgba(245,154,31,.7)}
+ .cp,.chartwrap,.card,.form,.kpi{border:1px solid var(--line);border-radius:20px;
+      box-shadow:0 10px 30px -18px rgba(17,24,39,.18)}
+ .cp:hover{border-color:#ffd9a3;box-shadow:0 18px 36px -18px rgba(245,154,31,.45)}
+ .kpi{background:#fff}
+ .kpi::before{background:radial-gradient(circle,rgba(191,224,246,.55),transparent 70%)}
+ .kpi .value.money{color:var(--accent)}
+ .a{border-radius:14px;box-shadow:0 6px 20px -16px rgba(17,24,39,.3)}
+ .btn-sm.primary{background:var(--accent2);border-color:var(--accent2)}
+ .btn-sm.primary:hover{background:#4049c2}
+ .sev{display:inline-block;border-radius:999px;padding:1px 9px;font-size:10px;font-weight:600;
+      text-transform:uppercase;letter-spacing:.04em;background:#eef0f4;color:#555}
+ .sev.critical{background:#fdeceb;color:#b3301f}.sev.warning{background:#fff4de;color:#a86a00}
+ .sev.info{background:#eaf2ff;color:#2f55c4}
+ .chartlegend{color:var(--mut);font-size:11.5px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 0}
+ .dev-up{color:var(--accent)} .dev-down{color:var(--accent2)}
+ .src-ws{background:#eef0ff;border-color:#c9cdf7;color:var(--accent2)}
+ .src-api{background:#fff4e2;border-color:#f6d6a4;color:#b86e00}
+ .badge.cat-cpo{background:#eef0ff;color:var(--accent2)}
+
+ /* landing (light) */
+ .picker{background:linear-gradient(180deg,#e6f3fd 0%,#f6fafd 420px,#fff 100%)}
+ .picker::before{background-image:linear-gradient(rgba(79,91,217,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(79,91,217,.045) 1px,transparent 1px)}
+ .picker-head .logo{width:30px;height:30px;margin-bottom:18px;border-width:3px}
+ .picker-head h1{color:#111;font-size:46px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+ .picker-head p{color:#555;font-size:15px}
+ .picker-card{background:#fff;border:1px solid var(--line);border-radius:24px;
+      box-shadow:0 14px 34px -22px rgba(17,24,39,.35);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .picker-card:hover{background:#fff;border-color:#ffd9a3;box-shadow:0 24px 44px -22px rgba(245,154,31,.5)}
+ .picker-card h3{color:#111}.picker-card .pmeta{color:var(--mut)}
+ .picker-card .enter{color:#111}.picker-card .cardfoot{color:var(--mut)}
+ .picker-card .spark{color:var(--accent2)}
+ .picker-card.dark{background:var(--slate);border-color:var(--slate)}
+ .picker-card.dark h3,.picker-card.dark .enter{color:#fff}
+ .picker-card.dark .pmeta,.picker-card.dark .cardfoot{color:#d9d8d8}
+ .picker-card.dark .spark{color:#fff}
+ .picker-card.dark .picker-avatar{background:rgba(255,255,255,.16);box-shadow:none}
+ .picker-card.add{border-style:dashed;border-color:#c9d3e0;display:flex;align-items:center;justify-content:center;
+      min-height:150px;box-shadow:none;background:rgba(255,255,255,.6);color:#444}
+ .picker-avatar.plus{margin:0 auto 10px;font-size:26px;background:#fff;color:var(--accent);
+      border:1.5px dashed var(--accent);box-shadow:none}
+ .picker-empty{color:var(--mut)}
+ .orbitwrap{background:#fff;border:1px solid var(--line);border-radius:24px;
+      box-shadow:0 14px 34px -22px rgba(17,24,39,.3)}
+ .orbitwrap h2{color:var(--mut)} .orbitwrap .empty{color:var(--mut)}
+ .orbitwrap svg{background:linear-gradient(180deg,#f4f9fe,#fff);border-radius:16px}
+ .skel-card{background:#edf2f7;border:1px solid var(--line)}
+ .backbtn{background:#fff;border:1px solid var(--line);color:#333}
+ .companyband{background:#eef0ff;color:var(--accent2);border-color:#d6daf7}
+
+ /* 3D stage */
+ .stagebox{display:none;position:relative;overflow:hidden;border-radius:28px;width:100%;
+      background:linear-gradient(180deg,#d9edfb 0%,#eef7fd 62%,#fff 100%);
+      box-shadow:0 24px 50px -28px rgba(79,91,217,.45);border:1px solid #d7e8f6}
+ .stagebox.ready{display:block}
+ .stagebox.hero{max-width:980px;height:360px;margin-bottom:26px;z-index:1}
+ .stagebox.fleet{height:400px;margin-bottom:6px}
+ .no3d .stagebox{display:none!important}
+ .stage-tip{display:none;position:absolute;z-index:3;pointer-events:none;background:#111;color:#fff;
+      border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.28);max-width:240px}
+ .stage-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+ .stage-label{position:absolute;left:0;top:0;background:rgba(255,255,255,.94);border:1px solid var(--line);
+      border-radius:999px;padding:1px 10px;font-size:10.5px;font-weight:600;color:#111;white-space:nowrap;
+      box-shadow:0 4px 10px -4px rgba(17,24,39,.25)}
+ .stage-label.alert{background:#fdeceb;border-color:#f3c6bc;color:#b3301f}
+ .stage-label.off{color:#8a919c}
+ .stagehint{position:absolute;right:16px;bottom:12px;font-size:11px;color:var(--mut);pointer-events:none}
+ .stage-legend{position:absolute;left:16px;bottom:12px;display:flex;gap:14px;font-size:11px;color:#444;
+      background:rgba(255,255,255,.75);backdrop-filter:blur(6px);padding:5px 12px;border-radius:999px;z-index:2}
+ .stage-legend span{display:inline-flex;align-items:center;gap:6px}
+ .stage-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+ @media (prefers-reduced-motion:reduce){.picker::before{animation:none}}
+ @media (max-width:700px){.picker-head h1{font-size:30px}.stagebox.hero{height:260px}.stagebox.fleet{height:300px}.stagehint{display:none}}
 </style></head><body>
 
 <div id="companyPicker" class="picker">
@@ -1559,6 +1657,7 @@ DASHBOARD_HTML = r"""<!doctype html>
     <p>Pick a partner to jump straight into its live view, or open the full fleet
        overview across every connected charge point.</p>
   </div>
+  <div id="heroStage" class="stagebox hero"></div>
   <div id="networkMap" class="orbitwrap" style="max-width:980px;width:100%;margin-bottom:28px"></div>
   <div class="picker-grid" id="pickerGrid">
     <div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div>
@@ -1566,7 +1665,7 @@ DASHBOARD_HTML = r"""<!doctype html>
 </div>
 
 <div id="dashboardApp" class="hide">
-<header><span class="logo"></span><h1>OCPP Live Monitor</h1>
+<header><span class="logo"></span><span class="wordmark">PARITY</span><h1>OCPP Live Monitor</h1>
  <button class="backbtn" onclick="showPicker()">&larr; Companies</button>
  <span id="companyBand" class="companyband hide"></span>
  <span class="sub" id="headerSub">charge points &rarr; central system &rarr; anomaly detection</span>
@@ -1590,6 +1689,13 @@ DASHBOARD_HTML = r"""<!doctype html>
    <div id="execSummary" class="execgrid">
      <div class="kpi skel-card"></div><div class="kpi skel-card"></div>
      <div class="kpi skel-card"></div><div class="kpi skel-card"></div>
+   </div>
+   <h2>Fleet view</h2>
+   <div id="fleetStage" class="stagebox fleet">
+     <div class="stage-legend"><span><i style="background:#1fb56a"></i>Available</span>
+       <span><i style="background:#4f5bd9"></i>Charging</span><span><i style="background:#9aa1ab"></i>Offline</span>
+       <span><i style="background:#e5483a"></i>Open alert</span></div>
+     <div class="stagehint">drag to rotate &middot; hover for details &middot; click to open</div>
    </div>
    <h2>Charge points</h2>
    <div id="cps" class="grid"></div>
@@ -1714,8 +1820,8 @@ function sparklineSvg(anomalies, patterns, buckets){
   const w = 132, h = 28;
   const stepX = w / (buckets - 1);
   const pts = counts.map((c,i)=>`${(i*stepX).toFixed(1)},${(h - (c/max)*(h-5) - 2).toFixed(1)}`).join(' ');
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">
-    <polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6"
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">
+    <polyline points="${pts}" fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="1.8"
       stroke-linejoin="round" stroke-linecap="round"/>
   </svg>`;
 }
@@ -1727,8 +1833,8 @@ function initials(name){
   return parts.map(w=>w[0]).join('').toUpperCase() || '?';
 }
 const CARD_THEMES = {
-  cpo: {grad:'linear-gradient(135deg,#3d3de0,#7c6bf5)', shadow:'rgba(61,61,224,.45)', glow:'rgba(61,61,224,.18)'},
-  emsp: {grad:'linear-gradient(135deg,#f5821f,#ff9d3f)', shadow:'rgba(245,130,31,.45)', glow:'rgba(245,130,31,.18)'},
+  cpo: {grad:'linear-gradient(135deg,#4f5bd9,#7480ee)', shadow:'rgba(79,91,217,.40)', glow:'rgba(79,91,217,.14)'},
+  emsp: {grad:'linear-gradient(135deg,#f59a1f,#ffb84d)', shadow:'rgba(245,154,31,.40)', glow:'rgba(245,154,31,.16)'},
   single_charger: {grad:'linear-gradient(135deg,#7c3de0,#b57cf0)', shadow:'rgba(124,61,224,.45)', glow:'rgba(124,61,224,.18)'},
 };
 const CAT_LABEL = {cpo:'CPO', emsp:'eMSP / roaming', single_charger:'Single charger'};
@@ -1747,9 +1853,7 @@ function renderPicker(d){
   const integrations = d.integrations || [];
   const totalCps = Object.keys(d.charge_points||{}).length;
   const totalPartners = Object.keys(d.partners||{}).length;
-  let html = `<div class="picker-card"
-      style="--pgrad:linear-gradient(135deg,#1c1c1f,#45454c);--pshadow:rgba(20,20,20,.5);--pcol:rgba(255,255,255,.14)"
-      onclick="enterCompany(null)">
+  let html = `<div class="picker-card dark" onclick="enterCompany(null)">
       <div class="picker-avatar">ALL</div>
       <h3>Full fleet overview</h3>
       <div class="pmeta">${totalCps} charge point${totalCps===1?'':'s'}${totalPartners?` &middot; ${totalPartners} roaming partner${totalPartners===1?'':'s'}`:''}</div>
@@ -1774,14 +1878,10 @@ function renderPicker(d){
       ${cardExtras(d, scopePatterns(i.name))}
     </div>`;
   }).join('');
-  html += `<div class="picker-card" style="--pgrad:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
-      --pshadow:rgba(255,255,255,.15);--pcol:rgba(255,255,255,.10);border-style:dashed;
-      display:flex;align-items:center;justify-content:center;min-height:150px"
-      onclick="showAddIntegrationModal()">
+  html += `<div class="picker-card add" onclick="showAddIntegrationModal()">
       <div style="text-align:center">
-        <div class="picker-avatar" style="margin:0 auto 10px;font-size:26px;background:rgba(255,255,255,.10);
-          box-shadow:none;border:1px dashed rgba(255,255,255,.35)">+</div>
-        <div style="color:#e4e4ea;font-size:13px;font-weight:600">Add integration</div>
+        <div class="picker-avatar plus">+</div>
+        <div style="font-size:13px;font-weight:600">Add integration</div>
       </div>
     </div>`;
   if (!integrations.length){
@@ -2027,7 +2127,7 @@ function renderNetworkMap(d){
     </g>`;
   });
   el.innerHTML = `<h2 style="margin-top:0">Live network</h2>
-    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:220px;display:block">
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${n?220:140}px;display:block">
       ${lines}
       <circle cx="${cx}" cy="${cy}" r="30" fill="#1c1c1f" stroke="#3d3de0" stroke-width="2"/>
       <text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="10" fill="#e6e6ea"
@@ -2076,17 +2176,20 @@ async function tick(){
   badge.querySelector('.pip').style.boxShadow = `0 0 8px ${mc[2]}`;
 
   renderExecSummary(computeScopedSummary(d, patterns, cps, partners));
+  LAST_CPS = cps; updateStages(d, cps);
   document.getElementById('cps').innerHTML = cps.map(c=>{
     const st=(c.status||'').toLowerCase();
+    const live = st==='online';
+    const dotCls = live ? 'online' : (st==='connecting' ? 'connecting' : 'offline');
     const txn = c.transaction ? `Txn #${c.transaction.id} · ${((c.transaction.last_energy_wh-c.transaction.meter_start)/1000).toFixed(2)} kWh` : 'idle';
     const srcLabel = c.source==='api' ? 'Log Forwarding' : c.source==='websocket' ? 'Direct OCPP' : '';
     const srcClass = c.source==='api' ? 'src-api' : 'src-ws';
     // data-cp, not an inline onclick with an interpolated id - same
     // apostrophe-safety reasoning as the picker card / network map node.
-    return `<div class="cp clickable" data-cp="${esc(c.cp_id)}"><div class="id"><span class="dot ${st}"></span>${esc(c.cp_id)}
+    return `<div class="cp clickable" data-cp="${esc(c.cp_id)}"><div class="id"><span class="dot ${dotCls}"></span>${esc(c.cp_id)}
       ${srcLabel?`<span class="stat ${srcClass}">${srcLabel}</span>`:''}</div>
-      <div class="row"><span>${esc(c.status)}</span><span>${esc(c.connector_status||'')}</span></div>
-      <div class="row"><span>${esc(txn)}</span></div>
+      <div class="row"><span>${live ? esc(c.status) : (st==='connecting' ? 'Connecting' : 'Offline')}</span><span>${live ? esc(c.connector_status||'') : '&mdash;'}</span></div>
+      <div class="row"><span>${live ? esc(txn) : '&mdash;'}</span></div>
       <div class="row"><span>${esc(c.vendor||'')} ${esc(c.model||'')}</span></div></div>`;
   }).join('') || '<div class="empty">No charge points connected yet.</div>';
   document.getElementById('cps').querySelectorAll('.clickable[data-cp]').forEach(el=>{
@@ -2139,20 +2242,32 @@ function renderAlerts(d){
   const el = document.getElementById('alertsFeed');
   if (!el) return;
   const patterns = scopePatterns(CURRENT_COMPANY);
-  const alerts = [...(d.anomalies||[])].filter(a=>anomalyMatchesScope(a, patterns)).reverse().slice(0,150);
+  const allAlerts = [...(d.anomalies||[])].filter(a=>anomalyMatchesScope(a, patterns)).reverse();
+  const alerts = allAlerts.slice(0, ALERT_LIMIT);
+  const more = allAlerts.length - alerts.length;
   el.innerHTML = alerts.map(a=>{
     const triage = a.triage || 'open';
     return `<div class="a ${a.severity}">
       <div class="top"><div><b>${esc(a.cp_id)}</b> &middot; ${esc(a.message)}
         <span class="stat">${esc(a.type)}</span></div>
         <span class="badge ${esc(triage)}">${esc(triage)}</span></div>
-      <div class="meta">#${a.id} &middot; ${esc(a.ts)} &middot; ${esc(a.severity)}</div>
+      <div class="meta">#${a.id} &middot; ${esc(fmtTs(a.ts))} &middot; <span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></div>
       ${triage==='open' ? `<div class="rowactions">
         <button class="btn-sm" onclick="alertAction(${a.id},'insignificant')">Insignificant</button>
         <button class="btn-sm primary" onclick="alertAction(${a.id},'escalate')">Escalate to Event</button>
       </div>` : ''}
     </div>`;
   }).join('') || `<div class="empty">${patterns.length ? 'No alerts for this company.' : 'No alerts yet.'}</div>`;
+  if (more > 0){
+    el.innerHTML += `<div style="text-align:center;margin-top:8px"><button class="tabbtn" onclick="ALERT_LIMIT+=25;renderAlerts(LAST_DATA)">Show 25 more (${more} older)</button></div>`;
+  }
+}
+let ALERT_LIMIT = 25;
+function fmtTs(iso){
+  const t = Date.parse(iso);
+  if (isNaN(t)) return String(iso == null ? '' : iso);
+  return new Date(t).toLocaleString(undefined, {day:'2-digit', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit', second:'2-digit'});
 }
 async function alertAction(id, action){
   const token = ADMIN_TOKEN || (ADMIN_TOKEN = prompt('Admin token (required to confirm this change):'));
@@ -2193,7 +2308,7 @@ function renderEvents(d){
       <div class="top"><div><b>${esc(ev.cp_id)}</b> &middot; ${esc(ev.message)}
         <span class="stat">${esc(ev.type)}</span></div>
         <span class="badge ${esc(ev.status)}">${esc(ev.status.replace('_',' '))}</span></div>
-      <div class="meta">Event #${ev.id} (from alert #${ev.alert_id}) &middot; opened ${esc(ev.created_at)}</div>
+      <div class="meta">Event #${ev.id} (from alert #${ev.alert_id}) &middot; opened ${esc(fmtTs(ev.created_at))}</div>
       <div class="rowactions">
         <button class="btn-sm good" onclick="eventStatus(${ev.id},'active')">Mark Active</button>
         <button class="btn-sm good" onclick="eventStatus(${ev.id},'solved')">Mark Solved</button>
@@ -2282,6 +2397,51 @@ async function changeMode(){
   if (r.ok) alert('Mode switched to: '+d.mode); else alert('Error: '+(d.error||r.status));
   tick();
 }
+// ---- 3D stages (Parity-style low-poly chargers, served locally from /static) ----
+let HERO = null, FLEET = null, LAST_CPS = [];
+function stageItem(c, openRecent){
+  const st = (c.status||'').toLowerCase(), online = st === 'online';
+  const mine = openRecent.filter(a=>a.cp_id === c.cp_id);
+  const alert = mine.some(a=>a.severity==='critical') ? 'critical' : mine.length ? 'warning' : 'none';
+  const kwh = c.transaction ? ((c.transaction.last_energy_wh - c.transaction.meter_start)/1000) : 0;
+  const tip = `<b>${esc(c.cp_id)}</b><br>${online ? esc(c.status) : 'Offline'}`
+    + (online && c.transaction ? ` &middot; charging ${kwh.toFixed(2)} kWh` : '')
+    + (c.vendor ? `<br><span style="opacity:.7">${esc(c.vendor)} ${esc(c.model||'')}</span>` : '')
+    + (mine.length ? `<br><span style="color:#ff9b8d">${mine.length} open alert${mine.length>1?'s':''}</span>` : '');
+  return {id:c.cp_id, status: online ? 'online' : 'offline', charging: !!c.transaction, alert, tip};
+}
+const HERO_DEMO = [
+  {id:'demo-1', status:'online', charging:true, alert:'none', tip:'', decor:true},
+  {id:'demo-2', status:'online', charging:false, alert:'none', tip:'', decor:true},
+  {id:'demo-3', status:'online', charging:true, alert:'none', tip:'', decor:true},
+];
+function updateStages(d, cps){
+  if (!HERO && !FLEET) return;
+  const cutoff = Date.now() - HEALTH_WINDOW_MS;
+  const openRecent = (d.anomalies||[]).filter(a=>!AUDIT_ANOMALY_TYPES.has(a.type)
+    && (a.triage||'open')==='open' && Date.parse(a.ts) >= cutoff);
+  if (FLEET) FLEET.update(cps.map(c=>stageItem(c, openRecent)));
+  if (HERO){
+    const all = Object.values(d.charge_points||{}).sort((a,b)=>a.cp_id.localeCompare(b.cp_id)).slice(0,4);
+    const items = all.map(c=>({...stageItem(c, openRecent), tip:''}));
+    for (let i=items.length;i<3;i++) items.push(HERO_DEMO[i]);
+    HERO.update(items);
+  }
+}
+function initStages(){
+  try{
+    const hero = document.getElementById('heroStage'), fleet = document.getElementById('fleetStage');
+    HERO = ParityStage.create(hero, {mode:'hero'}); hero.classList.add('ready');
+    FLEET = ParityStage.create(fleet, {mode:'fleet', onSelect: id=>showDetail('station', id)}); fleet.classList.add('ready');
+    if (LAST_DATA) updateStages(LAST_DATA, LAST_CPS);
+    else updateStages({charge_points:{}, anomalies:[]}, []);
+  }catch(e){
+    document.body.classList.add('no3d'); console.warn('3D stage disabled:', e);
+  }
+}
+if (window.ParityStage) initStages(); else document.addEventListener('parity-stage-ready', initStages, {once:true});
+setTimeout(()=>{ if (!window.ParityStage) document.body.classList.add('no3d'); }, 6000);
+
 tick(); setInterval(tick, 1500);
 
 // ---- Statistics tab ----
@@ -2302,33 +2462,55 @@ async function loadStats(){
   renderChart(d.buckets);
   renderTable(d.buckets);
 }
+function niceMax(v){
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))));
+  const f = v / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
 function renderChart(buckets){
-  const w=1000,h=260,pad=30;
+  const w=1000,h=320,padL=64,padR=16,padT=14,padB=38;
   const vals = buckets.map(b=>b.energy_wh);
   const bases = buckets.map(b=>b.seasonal_baseline_wh||0);
-  const max = Math.max(1, ...vals, ...bases);
-  const bw = (w-2*pad)/buckets.length;
-  let bars='', line='';
+  const max = niceMax(Math.max(1, ...vals, ...bases));
+  const innerH = h-padT-padB, innerW = w-padL-padR;
+  const bw = innerW/Math.max(1,buckets.length);
+  const yOf = v => padT + innerH - (v/max)*innerH;
+  let grid='', bars='', line='', xl='';
+  for (let i=0;i<=4;i++){
+    const v = max*i/4, y = yOf(v);
+    const kwh = v/1000;
+    grid += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#eceff4" ${i?'stroke-dasharray="3,4"':''}/>`
+         +  `<text x="${padL-10}" y="${y+4}" text-anchor="end" font-size="11" fill="#667085">${kwh>=10?kwh.toFixed(0):kwh.toFixed(1)}</text>`;
+  }
+  grid += `<text x="14" y="${padT+innerH/2}" font-size="11" fill="#667085" transform="rotate(-90 14 ${padT+innerH/2})" text-anchor="middle">kWh delivered</text>`;
+  const step = Math.max(1, Math.ceil(buckets.length/8));
   buckets.forEach((b,i)=>{
-    const x = pad + i*bw;
-    const bh = (b.energy_wh/max)*(h-2*pad);
+    const x = padL + i*bw;
+    const bh = (b.energy_wh/max)*innerH;
     const dev = b.deviation_pct;
-    const color = dev==null ? '#d4d4d8' : (dev>15 ? '#f5821f' : dev<-15 ? '#3d3de0' : '#1a9c5c');
-    bars += `<rect x="${x+1}" y="${h-pad-bh}" width="${Math.max(1,bw-2)}" height="${bh}" fill="${color}" rx="2"></rect>`;
+    const color = dev==null ? '#d4d4d8' : (dev>15 ? '#f59a1f' : dev<-15 ? '#4f5bd9' : '#1fb56a');
+    const devTxt = dev==null ? 'no baseline yet' : (dev>0?'+':'')+dev+'% vs baseline';
+    bars += `<rect x="${x+1}" y="${yOf(b.energy_wh)}" width="${Math.max(1,bw-2)}" height="${bh}" fill="${color}" rx="3">`
+          + `<title>${esc(b.label)}: ${(b.energy_wh/1000).toFixed(2)} kWh (${devTxt})</title></rect>`;
     if (b.seasonal_baseline_wh!=null){
-      const by = h-pad-(b.seasonal_baseline_wh/max)*(h-2*pad);
-      line += (line?'L':'M') + (x+bw/2) + ',' + by + ' ';
+      line += (line?'L':'M') + (x+bw/2) + ',' + yOf(b.seasonal_baseline_wh) + ' ';
+    }
+    if ((i % step === 0 && buckets.length-1-i >= step/2) || i === buckets.length-1){
+      xl += `<text x="${x+bw/2}" y="${h-padB+18}" text-anchor="middle" font-size="10.5" fill="#667085">${esc(String(b.label).slice(0,12))}</text>`;
     }
   });
+  const lg = (c,t)=>`<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
   document.getElementById('chart').innerHTML =
-    `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:260px">
-       <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#e7e7ea"/>
+    `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:320px">
+       ${grid}
+       <line x1="${padL}" y1="${padT+innerH}" x2="${w-padR}" y2="${padT+innerH}" stroke="#cfd5de"/>
        ${bars}
-       <path d="${line}" fill="none" stroke="#141414" stroke-width="2" stroke-dasharray="4,3"/>
+       <path d="${line}" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="4,3"/>
+       ${xl}
      </svg>
-     <div class="meta" style="color:var(--mut);font-size:11px">
-       bars = actual energy delivered &middot; dashed line = seasonal baseline
-       (expected value for this recurring time slot, from historical data)
+     <div class="chartlegend">
+       ${lg('#1fb56a','Within &plusmn;15% of baseline')}${lg('#f59a1f','More than 15% above baseline')}${lg('#4f5bd9','More than 15% below baseline')}
+       <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed #111;display:inline-block"></i>Seasonal baseline (expected value for this recurring time slot)</span>
      </div>`;
 }
 function renderTable(buckets){
@@ -2354,10 +2536,10 @@ function showDetail(kind, id){
   if (kind === 'station'){
     rows = `
       <div class="drow"><span>Status</span><b>${esc(item.status)}</b></div>
-      <div class="drow"><span>Connector</span><b>${esc(item.connector_status||'—')}</b></div>
+      <div class="drow"><span>Connector</span><b>${(item.status||'').toLowerCase()==='online' ? esc(item.connector_status||'—') : '—'}</b></div>
       <div class="drow"><span>Source</span><b>${item.source==='api'?'Log Forwarding':'Direct OCPP'}</b></div>
       <div class="drow"><span>Vendor / Model</span><b>${esc(item.vendor||'—')} ${esc(item.model||'')}</b></div>
-      <div class="drow"><span>Last seen</span><b>${esc(item.last_seen||'—')}</b></div>
+      <div class="drow"><span>Last seen</span><b>${item.last_seen ? esc(fmtTs(item.last_seen)) : '—'}</b></div>
       <div class="drow"><span>Boot count</span><b>${item.boot_count||0}</b></div>
       <div class="drow"><span>Rapid cycles</span><b>${item.rapid_cycles||0}</b></div>
       ${item.transaction ? `<div class="drow"><span>Active txn</span><b>#${item.transaction.id} &middot; ${((item.transaction.last_energy_wh-item.transaction.meter_start)/1000).toFixed(2)} kWh</b></div>` : ''}`;
@@ -2370,7 +2552,7 @@ function showDetail(kind, id){
   }
   const anomalyRows = own.length ? own.slice().reverse().map(a=>
     `<div class="a ${a.severity}" style="margin-top:6px"><b>${esc(a.type)}</b> &middot; ${esc(a.message)}
-     <div class="meta">${esc(a.ts)} &middot; ${esc(a.severity)}</div></div>`).join('')
+     <div class="meta">${esc(fmtTs(a.ts))} &middot; <span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></div></div>`).join('')
     : '<div class="empty">No anomalies for this ' + (kind==='station'?'station':'partner') + '.</div>';
   document.getElementById('modalBody').innerHTML = `
     <div class="dtitle">${esc(id)} <span class="stat ${kind==='partner'?'src-api':''}">${kind==='partner'?'OCPI partner':'Charge point'}</span></div>
@@ -2439,6 +2621,7 @@ function cmdkGo(i){
 }
 </script>
 </div><!-- /#dashboardApp -->
+<script type="module" src="/static/stage3d.js"></script>
 <div id="modalOverlay" class="modal-overlay" onclick="if(event.target===this)closeDetail()">
   <div class="modal">
     <button class="modal-close" onclick="closeDetail()">&times;</button>
@@ -2470,9 +2653,37 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _send_static(self, rel):
+        """Serve a file from ./static (fonts, three.js, stage3d.js). Read-only,
+        confined to that folder; anything else is a 404."""
+        import re as _re
+        if not _re.fullmatch(r"[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)?", rel) or ".." in rel:
+            return self._send(404, '{"error": "not found"}')
+        base = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"))
+        full = os.path.realpath(os.path.join(base, rel))
+        if not full.startswith(base + os.sep) or not os.path.isfile(full):
+            return self._send(404, '{"error": "not found"}')
+        ctype = {".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2",
+                 ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(full)[1].lower())
+        if ctype is None:
+            return self._send(404, '{"error": "not found"}')
+        with open(full, "rb") as fh:
+            data = fh.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             self._send(200, DASHBOARD_HTML, "text/html; charset=utf-8")
+        elif self.path.startswith("/static/"):
+            self._send_static(self.path[len("/static/"):].split("?", 1)[0])
+        elif self.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
         elif self.path == "/api/status":
             with LOCK:
                 anomalies_list = []
