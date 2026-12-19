@@ -1,0 +1,45 @@
+# systemd unit for running monitor_server.py as a resident service that
+# restarts automatically on crash or server reboot.
+#
+# Install:
+#   sudo cp deploy/ocpp-monitor.service /etc/systemd/system/ocpp-monitor.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ocpp-monitor
+#
+# Logs:
+#   journalctl -u ocpp-monitor -f
+#
+# This file assumes:
+#   - the app lives in /opt/ocpp-monitor (edit WorkingDirectory/ExecStart if not)
+#   - it runs as a dedicated, unprivileged user "ocpp" (create with:
+#       sudo useradd --system --home /opt/ocpp-monitor --shell /usr/sbin/nologin ocpp
+#       sudo chown -R ocpp:ocpp /opt/ocpp-monitor)
+#   - the admin/station token is provided via the OCPP_AUTH_TOKEN environment
+#     variable in /opt/ocpp-monitor/ocpp-monitor.env (NOT on the command line,
+#     so it never shows up in `ps` output or systemctl status)
+
+[Unit]
+Description=OCPP Live Monitoring Pipeline
+After=network.target
+
+[Service]
+Type=simple
+User=ocpp
+Group=ocpp
+WorkingDirectory=/opt/ocpp-monitor
+EnvironmentFile=/opt/ocpp-monitor/ocpp-monitor.env
+ExecStart=/usr/bin/python3 /opt/ocpp-monitor/monitor_server.py \
+    --ws-host 0.0.0.0 --ws-port 9000 \
+    --http-host 127.0.0.1 --http-port 8090 \
+    --db /opt/ocpp-monitor/ocpp_monitor.db
+Restart=on-failure
+RestartSec=3
+# Hardening (safe defaults for a stdlib-only Python service with no need
+# to touch anything outside its own working directory):
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/ocpp-monitor
+
+[Install]
+WantedBy=multi-user.target
